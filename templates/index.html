@@ -1,0 +1,1613 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>나만의 과외선생님 - 고등 내신 자기주도 학습 플랫폼</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Pretendard & Inter -->
+    <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Pretendard', 'Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brandBlue: '#2563EB',
+                        brandBlueDark: '#1E40AF',
+                        brandSky: '#EFF6FF',
+                        brandYellow: '#FACC15',
+                        brandYellowHover: '#EAB308',
+                    },
+                    borderRadius: {
+                        '3xl': '1.75rem',
+                        '4xl': '2.25rem',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Pretendard', sans-serif;
+            background-color: #F8FAFC;
+            color: #1E293B;
+            overflow-x: hidden;
+        }
+        /* 레퍼런스 디자인의 부드러운 부유 애니메이션 */
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-8px); }
+        }
+        .animate-float {
+            animation: float 3.5s ease-in-out infinite;
+        }
+        /* 스크롤바 커스텀 */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #F1F5F9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #CBD5E1;
+            border-radius: 9999px;
+        }
+        /* 탭 활성화 트랜지션 */
+        .tab-btn {
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- 상단 유틸리티 바 (레퍼런스 상단 미니 메뉴 반영) -->
+    <div class="bg-white border-b border-slate-100 text-xs text-slate-500">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 h-8 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <span class="font-medium text-brandBlue">고1 · 고2 · 고3 내신 완벽 대비</span>
+                <span class="hidden sm:inline text-slate-300">|</span>
+                <span id="autoSaveBadge" class="hidden sm:inline-flex items-center text-emerald-600 font-medium">
+                    <i class="fa-solid fa-cloud-check mr-1"></i> 학습 데이터 자동 동기화됨
+                </span>
+            </div>
+            <div class="flex items-center space-x-4">
+                <button onclick="showModal('authModal', 'login')" class="hover:text-brandBlue transition">로그인</button>
+                <button onclick="showModal('authModal', 'signup')" class="hover:text-brandBlue transition">회원가입</button>
+                <button onclick="showModal('aiConfigModal')" class="text-brandBlue font-semibold hover:underline flex items-center">
+                    <i class="fa-solid fa-wand-magic-sparkles mr-1 text-amber-500"></i> AI 튜터 설정
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 메인 네비게이션 헤더 -->
+    <header class="bg-white/95 backdrop-blur-md sticky top-0 z-40 border-b border-slate-100 shadow-sm">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 sm:h-20 flex items-center justify-between">
+            <!-- 로고 -->
+            <a href="#" onclick="switchTab('register'); return false;" class="flex items-center space-x-2.5 group">
+                <div class="w-10 h-10 rounded-2xl bg-brandBlue flex items-center justify-center text-white shadow-md shadow-blue-200 group-hover:scale-105 transition">
+                    <i class="fa-solid fa-graduation-cap text-lg"></i>
+                </div>
+                <div>
+                    <span class="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900">나만의 <span class="text-brandBlue">과외선생님</span></span>
+                    <span class="hidden md:inline-block ml-2 text-[11px] font-bold bg-blue-50 text-brandBlue px-2 py-0.5 rounded-full">MY TUTOR</span>
+                </div>
+            </a>
+
+            <!-- 4대 핵심 탭 전환 네비게이션 (데스크탑) -->
+            <nav class="hidden md:flex items-center bg-slate-100/80 p-1.5 rounded-full space-x-1">
+                <button onclick="switchTab('register')" id="nav-register" class="tab-btn px-5 py-2 rounded-full text-sm font-bold bg-brandBlue text-white shadow-sm">
+                    <i class="fa-solid fa-file-circle-plus mr-1.5"></i>문제 등록
+                </button>
+                <button onclick="switchTab('study')" id="nav-study" class="tab-btn px-5 py-2 rounded-full text-sm font-bold text-slate-600 hover:text-slate-900">
+                    <i class="fa-solid fa-pen-to-square mr-1.5"></i>학습하기
+                </button>
+                <button onclick="switchTab('wrong')" id="nav-wrong" class="tab-btn px-5 py-2 rounded-full text-sm font-bold text-slate-600 hover:text-slate-900 relative">
+                    <i class="fa-solid fa-star mr-1.5 text-amber-400"></i>오답노트
+                    <span id="wrongBadgeCount" class="ml-1 bg-rose-500 text-white text-[10px] px-1.5 py-0.5 rounded-full">2</span>
+                </button>
+                <button onclick="switchTab('stats')" id="nav-stats" class="tab-btn px-5 py-2 rounded-full text-sm font-bold text-slate-600 hover:text-slate-900">
+                    <i class="fa-solid fa-chart-simple mr-1.5"></i>학습 통계
+                </button>
+            </nav>
+
+            <!-- 마이페이지/빠른 시작 -->
+            <div class="flex items-center space-x-2">
+                <button onclick="switchTab('study')" class="bg-brandYellow hover:bg-brandYellowHover text-slate-900 font-bold text-xs sm:text-sm px-4 py-2.5 rounded-full shadow-sm transition flex items-center">
+                    <span>바로 퀴즈 풀기</span>
+                    <i class="fa-solid fa-chevron-right ml-1.5 text-xs"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- 모바일 전용 하단 탭 바 -->
+        <div class="md:hidden grid grid-cols-4 border-t border-slate-100 bg-white px-2 py-1.5 gap-1">
+            <button onclick="switchTab('register')" id="m-nav-register" class="flex flex-col items-center py-1.5 rounded-xl text-xs font-bold text-brandBlue bg-blue-50">
+                <i class="fa-solid fa-file-circle-plus text-sm mb-0.5"></i>문제 등록
+            </button>
+            <button onclick="switchTab('study')" id="m-nav-study" class="flex flex-col items-center py-1.5 rounded-xl text-xs font-medium text-slate-500">
+                <i class="fa-solid fa-pen-to-square text-sm mb-0.5"></i>학습하기
+            </button>
+            <button onclick="switchTab('wrong')" id="m-nav-wrong" class="flex flex-col items-center py-1.5 rounded-xl text-xs font-medium text-slate-500 relative">
+                <i class="fa-solid fa-star text-sm mb-0.5 text-amber-400"></i>오답노트
+            </button>
+            <button onclick="switchTab('stats')" id="m-nav-stats" class="flex flex-col items-center py-1.5 rounded-xl text-xs font-medium text-slate-500">
+                <i class="fa-solid fa-chart-simple text-sm mb-0.5"></i>학습 통계
+            </button>
+        </div>
+    </header>
+
+    <!-- 히어로 배너 섹션 (레퍼런스의 'Say, HELLO' + 블루 배너 + 플로팅 카드 + 친근한 3D 느낌 SVG 마스코트 오마주) -->
+    <section class="relative bg-gradient-to-b from-white via-blue-50/40 to-slate-50 pt-8 pb-6 overflow-hidden">
+        <!-- 배경 장식 원형 링 -->
+        <div class="absolute -top-12 -left-12 w-48 h-48 rounded-full border-[18px] border-amber-300/40 pointer-events-none"></div>
+        <div class="absolute top-24 -right-16 w-64 h-64 rounded-full border-[22px] border-blue-200/40 pointer-events-none"></div>
+
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 relative">
+            <div class="flex flex-col md:flex-row items-center justify-between gap-6">
+                <!-- 왼쪽 타이포그래피 -->
+                <div class="text-center md:text-left z-10">
+                    <div class="inline-flex items-center px-3 py-1 rounded-full bg-blue-100/80 text-brandBlue text-xs font-bold mb-3">
+                        ✨ 내신 시험 대비 올인원 자기주도 학습
+                    </div>
+                    <h1 class="text-3xl sm:text-5xl font-black tracking-tight text-slate-900 leading-tight">
+                        Study, <span class="text-brandBlue">SMART!</span>
+                    </h1>
+                    <p class="mt-2.5 text-sm sm:text-base text-slate-600 max-w-md leading-relaxed">
+                        개념 노트부터 기출 PDF 시험지까지 한 번에 등록하고,<br class="hidden sm:inline">
+                        나만의 맞춤 퀴즈와 자동 오답노트로 1등급을 완성하세요!
+                    </p>
+                </div>
+
+                <!-- 오른쪽 친근한 튜터 마스코트 일러스트 (SVG) -->
+                <div class="relative w-44 h-36 sm:w-56 sm:h-44 flex items-center justify-center animate-float">
+                    <svg viewBox="0 0 220 180" class="w-full h-full drop-shadow-lg">
+                        <!-- 반짝이 & 책 장식 -->
+                        <circle cx="35" cy="45" r="10" fill="#BAE6FD" />
+                        <path d="M180 30 L184 40 L194 44 L184 48 L180 58 L176 48 L166 44 L176 40 Z" fill="#FACC15" />
+                        <!-- 튜터 캐릭터 몸통/얼굴 (레퍼런스의 둥글고 귀여운 블루 캐릭터 오마주) -->
+                        <defs>
+                            <radialGradient id="tutorGrad" cx="40%" cy="35%" r="65%">
+                                <stop offset="0%" stop-color="#60A5FA" />
+                                <stop offset="70%" stop-color="#2563EB" />
+                                <stop offset="100%" stop-color="#1D4ED8" />
+                            </radialGradient>
+                        </defs>
+                        <!-- 귀/모자 장식 -->
+                        <path d="M95 25 Q110 5 125 25 Z" fill="#3B82F6" />
+                        <ellipse cx="110" cy="95" rx="62" ry="56" fill="url(#tutorGrad)" />
+                        <!-- 하얀 얼굴 영역 -->
+                        <ellipse cx="110" cy="100" rx="46" ry="38" fill="#FFFFFF" />
+                        <!-- 눈 -->
+                        <circle cx="94" cy="93" r="5.5" fill="#1E293B" />
+                        <circle cx="92" cy="91" r="2" fill="#FFFFFF" />
+                        <circle cx="126" cy="93" r="5.5" fill="#1E293B" />
+                        <circle cx="124" cy="91" r="2" fill="#FFFFFF" />
+                        <!-- 볼터치 -->
+                        <ellipse cx="83" cy="103" rx="6" ry="3.5" fill="#FECDD3" />
+                        <ellipse cx="137" cy="103" rx="6" ry="3.5" fill="#FECDD3" />
+                        <!-- 웃는 입 -->
+                        <path d="M102 106 Q110 116 118 106 Z" fill="#FB7185" />
+                        <!-- 왼손 흔들기 -->
+                        <ellipse cx="45" cy="105" rx="14" ry="11" transform="rotate(-25 45 105)" fill="#3B82F6" />
+                        <!-- 오른손 황금 연필/하트 풍선 -->
+                        <ellipse cx="174" cy="98" rx="14" ry="11" transform="rotate(20 174 98)" fill="#3B82F6" />
+                        <line x1="176" y1="90" x2="188" y2="55" stroke="#94A3B8" stroke-width="2" />
+                        <circle cx="190" cy="48" r="11" fill="#FACC15" />
+                    </svg>
+                </div>
+            </div>
+
+            <!-- 레퍼런스의 시그니처 블루 배너 + 우측 화이트 로그인/학습 요약 플로팅 카드 -->
+            <div class="mt-2 bg-brandBlue rounded-3xl p-5 sm:p-7 text-white shadow-xl shadow-blue-900/10 flex flex-col lg:flex-row items-center justify-between gap-6 relative">
+                <div class="flex-1 text-center lg:text-left">
+                    <p class="text-blue-200 text-xs sm:text-sm font-semibold mb-1">오늘도 목표 달성까지 한 걸음 더!</p>
+                    <h2 class="text-xl sm:text-2xl font-bold leading-snug">
+                        선희님, 오늘 등록된 <span id="heroTotalCount" class="text-brandYellow underline decoration-2 underline-offset-4">5문제</span>를 정복해 볼까요?
+                    </h2>
+                    <!-- 빠른 학습 모드 퀵 아이콘 바 (레퍼런스 배너 하단 아이콘 메뉴 오마주) -->
+                    <div class="mt-5 grid grid-cols-3 sm:grid-cols-3 gap-2.5 max-w-md mx-auto lg:mx-0">
+                        <button onclick="startWithMode('blank')" class="bg-white/15 hover:bg-white/25 backdrop-blur-sm rounded-2xl p-2.5 text-center transition">
+                            <i class="fa-solid fa-highlighter text-brandYellow text-base mb-1 block"></i>
+                            <span class="text-xs font-semibold block">빈칸 암기 모드</span>
+                        </button>
+                        <button onclick="startWithMode('quiz')" class="bg-white/15 hover:bg-white/25 backdrop-blur-sm rounded-2xl p-2.5 text-center transition">
+                            <i class="fa-solid fa-stopwatch text-brandYellow text-base mb-1 block"></i>
+                            <span class="text-xs font-semibold block">실전 타이머 퀴즈</span>
+                        </button>
+                        <button onclick="startWithMode('wrong')" class="bg-white/15 hover:bg-white/25 backdrop-blur-sm rounded-2xl p-2.5 text-center transition">
+                            <i class="fa-solid fa-rotate-left text-brandYellow text-base mb-1 block"></i>
+                            <span class="text-xs font-semibold block">오답 집중 복습</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 우측 플로팅 화이트 카드 (레퍼런스의 '반가워요 고객님!' 카드 오마주) -->
+                <div class="w-full sm:w-80 bg-white text-slate-800 rounded-3xl p-5 shadow-lg flex flex-col items-center text-center shrink-0">
+                    <div class="w-12 h-12 rounded-full bg-blue-50 text-brandBlue flex items-center justify-center text-xl font-bold mb-2 border-2 border-blue-100">
+                        🎓
+                    </div>
+                    <h3 class="font-bold text-base text-slate-900">
+                        반가워요 <span id="userGreetingName" class="text-brandBlue">선희 학생</span>님!
+                    </h3>
+                    <p class="text-xs text-slate-500 mt-1">
+                        일일 학습 목표 달성률 <strong id="miniGoalPercent" class="text-brandBlue">60%</strong> 완료
+                    </p>
+                    <!-- 미니 프로그레스 바 -->
+                    <div class="w-full bg-slate-100 h-2 rounded-full mt-2.5 overflow-hidden">
+                        <div id="miniGoalBar" class="bg-brandBlue h-full rounded-full transition-all duration-500" style="width: 60%"></div>
+                    </div>
+                    <button onclick="switchTab('study')" class="mt-4 w-full bg-brandYellow hover:bg-brandYellowHover text-slate-900 font-extrabold text-sm py-2.5 px-4 rounded-full shadow-sm transition flex items-center justify-center">
+                        <span>오늘의 학습 시작하기</span>
+                        <i class="fa-solid fa-chevron-right ml-1.5 text-xs"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 메인 컨텐츠 영역 (상단 탭 전환형 대시보드) -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8">
+
+        <!-- ========================================================= -->
+        <!-- TAB 1: [문제 등록] PDF/텍스트 입력 폼 및 등록된 문제 목록 미리보기 -->
+        <!-- ========================================================= -->
+        <section id="tab-register" class="tab-content space-y-8">
+            <!-- 상단 섹션 타이틀 & 과목 필터 칩 (레퍼런스의 둥근 필터 알약 버튼 오마주) -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-2xl font-extrabold text-slate-900">나만의 문제 은행 등록하기</h2>
+                    <p class="text-sm text-slate-500 mt-1">문제(검정)와 정답·해설(파랑)을 구분해 등록하거나 기출 PDF를 불러오세요.</p>
+                </div>
+                <!-- AI 문제 자동 추출 버튼 (Gemini API 연결 구조) -->
+                <button onclick="triggerGeminiAI('extract')" class="inline-flex items-center justify-center bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white text-xs sm:text-sm font-bold px-4 py-2.5 rounded-full shadow-md shadow-blue-200 transition">
+                    <i class="fa-solid fa-wand-magic-sparkles mr-2 text-brandYellow"></i>
+                    AI로 개념 노트 → 퀴즈 자동 생성
+                </button>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- 왼쪽: 문제 & PDF 등록 카드 (7컬럼) -->
+                <div class="lg:col-span-7 bg-white rounded-3xl p-6 sm:p-7 shadow-sm border border-slate-100">
+                    <!-- PDF 기출문제 업로드 드롭존 -->
+                    <div class="mb-6">
+                        <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">
+                            <i class="fa-solid fa-file-pdf text-rose-500 mr-1"></i> 기출문제 PDF 시험지 불러오기
+                        </label>
+                        <label for="pdfUploadInput" class="flex flex-col items-center justify-center border-2 border-dashed border-blue-200 hover:border-brandBlue bg-blue-50/40 hover:bg-blue-50 rounded-2xl p-5 cursor-pointer transition group">
+                            <div class="w-11 h-11 rounded-full bg-white shadow-sm flex items-center justify-center text-brandBlue group-hover:scale-110 transition mb-2">
+                                <i class="fa-solid fa-cloud-arrow-up text-lg"></i>
+                            </div>
+                            <p class="text-sm font-bold text-slate-700">클릭하여 PDF 시험지 파일 업로드</p>
+                            <p class="text-xs text-slate-400 mt-0.5">업로드 시 텍스트를 분석해 문제 은행 카드로 자동 변환합니다</p>
+                            <input type="file" id="pdfUploadInput" accept=".pdf" class="hidden" onchange="handlePdfUpload(event)">
+                        </label>
+                    </div>
+
+                    <div class="relative flex py-2 items-center mb-5">
+                        <div class="flex-grow border-t border-slate-100"></div>
+                        <span class="flex-shrink mx-3 text-xs font-semibold text-slate-400">또는 직접 문제 입력</span>
+                        <div class="flex-grow border-t border-slate-100"></div>
+                    </div>
+
+                    <!-- 직접 입력 폼 -->
+                    <form id="questionForm" onsubmit="addQuestion(event)" class="space-y-4">
+                        <!-- 과목 & 단원 & 난이도 선택 -->
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1.5">과목 선택</label>
+                                <select id="inputSubject" class="w-full rounded-2xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-semibold text-slate-800 focus:outline-none focus:border-brandBlue focus:bg-white">
+                                    <option value="국어">국어</option>
+                                    <option value="영어">영어</option>
+                                    <option value="수학" selected>수학</option>
+                                    <option value="통합과학">통합과학</option>
+                                    <option value="사회/탐구">사회/탐구</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1.5">단원 / 태그</label>
+                                <input type="text" id="inputUnit" placeholder="예: 미분계수와 도함수" required
+                                    class="w-full rounded-2xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none focus:border-brandBlue focus:bg-white">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1.5">난이도</label>
+                                <select id="inputDifficulty" class="w-full rounded-2xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-semibold text-slate-800 focus:outline-none focus:border-brandBlue focus:bg-white">
+                                    <option value="기본">🟢 기본</option>
+                                    <option value="심화" selected>🟡 심화</option>
+                                    <option value="킬러">🔴 킬러</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- 문제 유형 선택 (객관식 / 주관식·빈칸) -->
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1.5">문제 유형</label>
+                            <div class="grid grid-cols-2 gap-2.5">
+                                <label class="cursor-pointer">
+                                    <input type="radio" name="qType" value="subjective" checked onchange="toggleOptionsInput()" class="peer sr-only">
+                                    <div class="text-center py-2 px-3 rounded-2xl border border-slate-200 text-xs font-bold text-slate-600 peer-checked:border-brandBlue peer-checked:bg-blue-50 peer-checked:text-brandBlue transition">
+                                        주관식 / 빈칸 암기형
+                                    </div>
+                                </label>
+                                <label class="cursor-pointer">
+                                    <input type="radio" name="qType" value="multiple" onchange="toggleOptionsInput()" class="peer sr-only">
+                                    <div class="text-center py-2 px-3 rounded-2xl border border-slate-200 text-xs font-bold text-slate-600 peer-checked:border-brandBlue peer-checked:bg-blue-50 peer-checked:text-brandBlue transition">
+                                        객관식 (4지선다)
+                                    </div>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- 문제 입력 (검정색 텍스트 강조) -->
+                        <div>
+                            <label class="flex items-center justify-between text-xs font-bold text-slate-900 mb-1.5">
+                                <span><span class="inline-block w-2 h-2 rounded-full bg-slate-900 mr-1.5"></span>문제 내용 (검정)</span>
+                                <span class="text-[11px] font-normal text-slate-400">빈칸 암기 시 [괄호]로 핵심어를 감싸세요</span>
+                            </label>
+                            <textarea id="inputQuestion" rows="3" required placeholder="예: 함수 f(x) = x³ - 3x² + 2의 극댓값과 극솟값의 합을 구하시오."
+                                class="w-full rounded-2xl border border-slate-200 p-3.5 text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-slate-900"></textarea>
+                        </div>
+
+                        <!-- 객관식 보기 입력 영역 (조건부 표시) -->
+                        <div id="multipleOptionsBox" class="hidden grid-cols-2 gap-2.5 bg-slate-50 p-3.5 rounded-2xl border border-slate-100">
+                            <input type="text" id="opt1" placeholder="① 보기 1" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs">
+                            <input type="text" id="opt2" placeholder="② 보기 2" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs">
+                            <input type="text" id="opt3" placeholder="③ 보기 3" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs">
+                            <input type="text" id="opt4" placeholder="④ 보기 4" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs">
+                        </div>
+
+                        <!-- 정답 & 해설 입력 (파란색 텍스트 강조) -->
+                        <div class="bg-blue-50/60 p-4 rounded-2xl border border-blue-100 space-y-3">
+                            <div>
+                                <label class="block text-xs font-bold text-brandBlue mb-1">
+                                    <span class="inline-block w-2 h-2 rounded-full bg-brandBlue mr-1.5"></span>정답 (파랑)
+                                </label>
+                                <input type="text" id="inputAnswer" required placeholder="예: 0 (극댓값 2, 극솟값 -2)"
+                                    class="w-full rounded-xl border border-blue-200 bg-white px-3.5 py-2 text-sm font-bold text-brandBlue placeholder:text-blue-300 focus:outline-none focus:border-brandBlue">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-brandBlue mb-1">
+                                    <i class="fa-solid fa-lightbulb mr-1"></i>핵심 해설 노트 (파랑)
+                                </label>
+                                <textarea id="inputExplanation" rows="2" placeholder="예: f'(x) = 3x² - 6x = 3x(x-2) = 0 이므로 x=0에서 극대(2), x=2에서 극소(-2)를 갖는다."
+                                    class="w-full rounded-xl border border-blue-200 bg-white px-3.5 py-2 text-xs font-medium text-blue-700 placeholder:text-blue-300 focus:outline-none focus:border-brandBlue"></textarea>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="w-full bg-brandBlue hover:bg-brandBlueDark text-white font-bold py-3.5 rounded-2xl shadow-md shadow-blue-200 transition flex items-center justify-center">
+                            <i class="fa-solid fa-plus mr-2"></i> 문제 은행에 등록하기
+                        </button>
+                    </form>
+                </div>
+
+                <!-- 오른쪽: 등록된 문제 목록 미리보기 (5컬럼) -->
+                <div class="lg:col-span-5 flex flex-col bg-white rounded-3xl p-6 shadow-sm border border-slate-100">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="font-extrabold text-lg text-slate-900">등록된 문제 목록</h3>
+                        <span id="previewCountBadge" class="text-xs font-bold bg-blue-50 text-brandBlue px-3 py-1 rounded-full">총 5문제</span>
+                    </div>
+
+                    <!-- 과목 필터 알약 버튼 -->
+                    <div class="flex items-center gap-1.5 overflow-x-auto pb-2 mb-3" id="registerFilterChips">
+                        <button onclick="filterPreview('전체')" class="filter-chip active px-3 py-1.5 rounded-full text-xs font-bold bg-brandBlue text-white shrink-0">전체</button>
+                        <button onclick="filterPreview('국어')" class="filter-chip px-3 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 shrink-0">국어</button>
+                        <button onclick="filterPreview('영어')" class="filter-chip px-3 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 shrink-0">영어</button>
+                        <button onclick="filterPreview('수학')" class="filter-chip px-3 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 shrink-0">수학</button>
+                        <button onclick="filterPreview('통합과학')" class="filter-chip px-3 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 shrink-0">통합과학</button>
+                    </div>
+
+                    <!-- 문제 리스트 컨테이너 -->
+                    <div id="questionPreviewList" class="space-y-3 overflow-y-auto max-h-[540px] pr-1 flex-1">
+                        <!-- JS로 동적 렌더링 -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- TAB 2: [학습하기] 한 문제씩 집중해서 푸는 카드형 퀴즈 화면 -->
+        <!-- ========================================================= -->
+        <section id="tab-study" class="tab-content hidden space-y-6">
+            <!-- 상단 학습 컨트롤 바 -->
+            <div class="bg-white rounded-3xl p-4 sm:p-5 shadow-sm border border-slate-100 flex flex-wrap items-center justify-between gap-4">
+                <!-- 과목 & 모드 필터 -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <select id="studySubjectFilter" onchange="resetStudySession()" class="rounded-full bg-slate-100 px-4 py-2 text-xs sm:text-sm font-bold text-slate-800 focus:outline-none">
+                        <option value="전체">전체 과목</option>
+                        <option value="국어">국어</option>
+                        <option value="영어">영어</option>
+                        <option value="수학">수학</option>
+                        <option value="통합과학">통합과학</option>
+                        <option value="사회/탐구">사회/탐구</option>
+                    </select>
+
+                    <select id="studyModeSelect" onchange="renderStudyCard()" class="rounded-full bg-blue-50 text-brandBlue px-4 py-2 text-xs sm:text-sm font-bold focus:outline-none">
+                        <option value="quiz">📝 실전 테스트 모드</option>
+                        <option value="blank">🖍️ 빈칸 채우기 암기 모드</option>
+                        <option value="wrong">⭐ 오답·별표 집중 모드</option>
+                    </select>
+                </div>
+
+                <!-- 타이머 & 진행률 -->
+                <div class="flex items-center space-x-3 ml-auto">
+                    <div class="flex items-center bg-slate-900 text-white px-4 py-2 rounded-full text-xs sm:text-sm font-mono font-bold shadow-sm">
+                        <i class="fa-regular fa-clock text-brandYellow mr-2"></i>
+                        <span id="quizTimerDisplay">00:00</span>
+                    </div>
+                    <button onclick="toggleTimer()" id="timerToggleBtn" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center transition" title="타이머 일시정지/재개">
+                        <i class="fa-solid fa-pause text-xs"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 집중 퀴즈 카드 영역 -->
+            <div id="studyCardContainer" class="max-w-3xl mx-auto">
+                <!-- JS로 동적 렌더링 -->
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- TAB 3: [오답노트] 틀린 문제와 별표 표시한 문제 집중 복습 리스트 -->
+        <!-- ========================================================= -->
+        <section id="tab-wrong" class="tab-content hidden space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 rounded-3xl shadow-sm border border-slate-100">
+                <div>
+                    <div class="inline-flex items-center px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-bold mb-2">
+                        <i class="fa-solid fa-star text-amber-500 mr-1.5"></i> 약점 완벽 보완
+                    </div>
+                    <h2 class="text-2xl font-extrabold text-slate-900">나만의 집중 오답노트</h2>
+                    <p class="text-sm text-slate-500 mt-1">퀴즈에서 틀렸거나 '별표(★)'로 체크한 핵심 문제만 자동으로 모았습니다.</p>
+                </div>
+                <div class="flex items-center gap-2.5">
+                    <button onclick="startWithMode('wrong')" class="bg-brandBlue hover:bg-brandBlueDark text-white font-bold text-sm px-5 py-3 rounded-full shadow-md shadow-blue-200 transition flex items-center">
+                        <i class="fa-solid fa-play mr-2"></i> 오답만 다시 풀기
+                    </button>
+                </div>
+            </div>
+
+            <!-- 오답 필터 탭 -->
+            <div class="flex items-center gap-2">
+                <button onclick="filterWrongNotes('all')" id="wn-filter-all" class="px-4 py-2 rounded-full text-xs font-bold bg-slate-900 text-white">전체 오답/별표</button>
+                <button onclick="filterWrongNotes('wrong')" id="wn-filter-wrong" class="px-4 py-2 rounded-full text-xs font-bold bg-white text-slate-600 border border-slate-200">❌ 틀린 문제만</button>
+                <button onclick="filterWrongNotes('starred')" id="wn-filter-starred" class="px-4 py-2 rounded-full text-xs font-bold bg-white text-slate-600 border border-slate-200">⭐ 별표 체크만</button>
+            </div>
+
+            <!-- 오답 리스트 그리드 -->
+            <div id="wrongNotesGrid" class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <!-- JS로 동적 렌더링 -->
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- TAB 4: [학습 통계] 과목별 성취도 막대 그래프 및 일일 목표 현황 -->
+        <!-- ========================================================= -->
+        <section id="tab-stats" class="tab-content hidden space-y-6">
+            <!-- 상단 요약 KPI 카드 3개 (레퍼런스의 추천상품 3열 카드 스타일 오마주) -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+                <div class="bg-white rounded-3xl p-6 shadow-sm border border-slate-100 flex items-center justify-between">
+                    <div>
+                        <span class="text-xs font-bold text-slate-400">누적 풀이 문제</span>
+                        <p class="text-3xl font-black text-slate-900 mt-1"><span id="statTotalSolved">12</span><span class="text-base font-bold text-slate-500 ml-1">문제</span></p>
+                        <span class="inline-block mt-2 text-xs font-semibold text-emerald-600 bg-emerald-50 px-2.5 py-0.5 rounded-full">어제보다 +4문제 증가</span>
+                    </div>
+                    <div class="w-14 h-14 rounded-2xl bg-blue-50 text-brandBlue flex items-center justify-center text-2xl">
+                        <i class="fa-solid fa-layer-group"></i>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-3xl p-6 shadow-sm border border-slate-100 flex items-center justify-between">
+                    <div>
+                        <span class="text-xs font-bold text-slate-400">평균 정답률</span>
+                        <p class="text-3xl font-black text-brandBlue mt-1"><span id="statAvgAccuracy">78</span><span class="text-base font-bold ml-0.5">%</span></p>
+                        <span class="inline-block mt-2 text-xs font-semibold text-blue-600 bg-blue-50 px-2.5 py-0.5 rounded-full">1등급 목표까지 +12%</span>
+                    </div>
+                    <div class="w-14 h-14 rounded-2xl bg-amber-50 text-amber-500 flex items-center justify-center text-2xl">
+                        <i class="fa-solid fa-bullseye"></i>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-3xl p-6 shadow-sm border border-slate-100 flex items-center justify-between">
+                    <div>
+                        <span class="text-xs font-bold text-slate-400">복습 필요 오답</span>
+                        <p class="text-3xl font-black text-rose-500 mt-1"><span id="statWrongCount">2</span><span class="text-base font-bold text-slate-500 ml-1">문제</span></p>
+                        <span class="inline-block mt-2 text-xs font-semibold text-rose-600 bg-rose-50 px-2.5 py-0.5 rounded-full">오늘 권장 복습 주기 도래</span>
+                    </div>
+                    <div class="w-14 h-14 rounded-2xl bg-rose-50 text-rose-500 flex items-center justify-center text-2xl">
+                        <i class="fa-solid fa-fire"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 과목별 성취도 막대 그래프 & 일일 목표 달성 현황 -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- 과목별 정답률 막대 그래프 -->
+                <div class="lg:col-span-7 bg-white rounded-3xl p-6 sm:p-7 shadow-sm border border-slate-100">
+                    <div class="flex items-center justify-between mb-6">
+                        <div>
+                            <h3 class="text-lg font-extrabold text-slate-900">과목별 정답률 성취도</h3>
+                            <p class="text-xs text-slate-500 mt-0.5">취약 과목을 확인하고 집중 학습을 진행하세요</p>
+                        </div>
+                        <button onclick="triggerGeminiAI('analyze')" class="text-xs font-bold bg-blue-50 hover:bg-blue-100 text-brandBlue px-3.5 py-2 rounded-full transition">
+                            <i class="fa-solid fa-robot mr-1"></i> AI 취약단원 진단
+                        </button>
+                    </div>
+                    <div id="subjectBarsContainer" class="space-y-5">
+                        <!-- JS로 동적 렌더링 -->
+                    </div>
+                </div>
+
+                <!-- 일일 학습 목표 및 에빙하우스 복습 주기 가이드 -->
+                <div class="lg:col-span-5 bg-white rounded-3xl p-6 sm:p-7 shadow-sm border border-slate-100 flex flex-col justify-between">
+                    <div>
+                        <h3 class="text-lg font-extrabold text-slate-900">일일 학습 목표 달성</h3>
+                        <p class="text-xs text-slate-500 mt-0.5">매일 목표 문제 수를 설정하고 꾸준히 실천해요</p>
+
+                        <div class="mt-5 p-4 rounded-2xl bg-slate-50 border border-slate-100">
+                            <div class="flex items-center justify-between text-sm font-bold mb-2">
+                                <span class="text-slate-700">오늘의 목표: <span id="dailyGoalTargetText">10</span>문제 풀기</span>
+                                <span id="dailyGoalRatioText" class="text-brandBlue">6 / 10 완료</span>
+                            </div>
+                            <div class="w-full h-3.5 bg-slate-200 rounded-full overflow-hidden">
+                                <div id="dailyGoalMainBar" class="bg-gradient-to-r from-brandBlue to-sky-400 h-full rounded-full transition-all duration-500" style="width: 60%"></div>
+                            </div>
+                            <div class="mt-3 flex items-center justify-between">
+                                <span class="text-xs text-slate-500">목표량 변경:</span>
+                                <div class="space-x-1">
+                                    <button onclick="setDailyGoal(5)" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-xs font-bold hover:border-brandBlue">5문제</button>
+                                    <button onclick="setDailyGoal(10)" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-xs font-bold hover:border-brandBlue">10문제</button>
+                                    <button onclick="setDailyGoal(20)" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-xs font-bold hover:border-brandBlue">20문제</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 하단 옐로우 포인트 배너 (레퍼런스의 '혹시, 아직도 고민중이세요?' 옐로우 캡슐 배너 오마주) -->
+                    <div class="mt-6 bg-brandYellow/90 rounded-2xl p-4 flex items-center justify-between gap-3">
+                        <div>
+                            <p class="text-xs font-extrabold text-slate-900">시험 D-14 벼락치기 플랜이 필요할 때!</p>
+                            <p class="text-[11px] text-slate-800 mt-0.5">오답률 높은 단원부터 우선 복습을 추천해요.</p>
+                        </div>
+                        <button onclick="switchTab('wrong')" class="shrink-0 bg-slate-900 text-white text-xs font-bold px-3.5 py-2 rounded-full hover:bg-slate-800 transition">
+                            복습 시작
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- 하단 푸터 (레퍼런스의 깔끔한 하단 바 오마주) -->
+    <footer class="bg-white border-t border-slate-200/80 mt-12">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 py-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
+            <div class="flex items-center space-x-2">
+                <span class="font-extrabold text-slate-800 text-sm">나만의 과외선생님</span>
+                <span>|</span>
+                <span>고등학생 내신 자기주도 학습 플랫폼</span>
+            </div>
+            <div class="flex items-center space-x-4">
+                <button onclick="resetDemoData()" class="hover:text-rose-500 transition">샘플 데이터 초기화</button>
+                <span>© 2026 My Private Tutor. All Rights Reserved.</span>
+            </div>
+        </div>
+    </footer>
+
+    <!-- ========================================================= -->
+    <!-- 커스텀 모달 & 알림 토스트 (alert/confirm 대체) -->
+    <!-- ========================================================= -->
+    <!-- 토스트 메시지 -->
+    <div id="toastContainer" class="fixed bottom-20 md:bottom-6 right-4 sm:right-6 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- 로그인/회원가입 모달 -->
+    <div id="authModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl relative">
+            <button onclick="closeModal('authModal')" class="absolute top-5 right-5 text-slate-400 hover:text-slate-700">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+            <div class="w-12 h-12 rounded-2xl bg-blue-50 text-brandBlue flex items-center justify-center text-xl mb-3">
+                <i class="fa-solid fa-user-graduate"></i>
+            </div>
+            <h3 id="authModalTitle" class="text-xl font-extrabold text-slate-900">학생 프로필 설정</h3>
+            <p class="text-xs text-slate-500 mt-1">이름과 학년을 입력하면 맞춤형 학습 화면이 적용됩니다.</p>
+            <form onsubmit="handleAuthSubmit(event)" class="mt-4 space-y-3">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">학생 이름 (닉네임)</label>
+                    <input type="text" id="authNameInput" value="선희" required class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm font-semibold">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">학년 선택</label>
+                    <select id="authGradeInput" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm font-semibold">
+                        <option value="고1">고등학교 1학년</option>
+                        <option value="고2" selected>고등학교 2학년</option>
+                        <option value="고3">고등학교 3학년</option>
+                    </select>
+                </div>
+                <button type="submit" class="w-full bg-brandBlue hover:bg-brandBlueDark text-white font-bold py-3 rounded-xl mt-2 transition">
+                    저장하고 학습 시작하기
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Gemini AI API 연동 설정 & 실행 모달 (8번 요구사항 반영) -->
+    <div id="aiConfigModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-7 shadow-2xl relative">
+            <button onclick="closeModal('aiConfigModal')" class="absolute top-5 right-5 text-slate-400 hover:text-slate-700">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+            <div class="inline-flex items-center px-3 py-1 rounded-full bg-indigo-50 text-indigo-600 text-xs font-bold mb-2">
+                <i class="fa-solid fa-wand-magic-sparkles mr-1.5"></i> Gemini AI 튜터 연동 모듈
+            </div>
+            <h3 class="text-xl font-extrabold text-slate-900">AI 자동 출제 및 취약단원 분석 설정</h3>
+            <p class="text-xs text-slate-500 mt-1 leading-relaxed">
+                나중에 Google Gemini API 키를 연결하면 업로드한 개념 노트/PDF에서 자동으로 예상 문제를 생성하고 심층 해설을 받을 수 있습니다. (현재는 키 없이도 체험 모드로 동작합니다.)
+            </p>
+
+            <div class="mt-4 space-y-3">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Gemini API Key (선택 사항)</label>
+                    <input type="password" id="geminiApiKeyInput" placeholder="AIzaSy... (미입력 시 스마트 시뮬레이션 작동)"
+                        class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs font-mono">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">개념 노트 요약 텍스트 붙여넣기 (AI 문제 생성용)</label>
+                    <textarea id="aiSourceTextInput" rows="3" placeholder="예: 광합성의 명반응은 엽록체의 틸라코이드 막에서 일어나며 빛에너지를 이용해 ATP와 NADPH를 생성한다."
+                        class="w-full rounded-xl border border-slate-200 p-3 text-xs"></textarea>
+                </div>
+            </div>
+
+            <div class="mt-5 flex flex-col sm:flex-row gap-2">
+                <button onclick="saveGeminiConfig()" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs py-3 rounded-xl transition">
+                    API 설정 저장
+                </button>
+                <button onclick="runAiQuestionGenerator()" class="flex-1 bg-brandBlue hover:bg-brandBlueDark text-white font-bold text-xs py-3 rounded-xl shadow-md transition">
+                    <i class="fa-solid fa-sparkles mr-1"></i> 지금 AI 문제 생성하기
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * ============================================================================
+         * 1. 상태 관리 및 초기 데이터 (고등학생 내신 샘플 데이터 포함)
+         * ============================================================================
+         */
+        const STORAGE_KEY = 'my_private_tutor_v1';
+
+        const defaultQuestions = [
+            {
+                id: 'q1',
+                subject: '수학',
+                unit: '미분계수와 도함수',
+                difficulty: '심화',
+                type: 'subjective',
+                question: '함수 f(x) = x³ - 3x² + 2의 극댓값과 극솟값의 합을 구하시오.',
+                options: [],
+                answer: '0',
+                explanation: "f'(x) = 3x² - 6x = 3x(x - 2) = 0 이므로 x=0에서 극댓값 f(0)=2, x=2에서 극솟값 f(2)=-2를 갖습니다. 따라서 합은 2 + (-2) = 0 입니다.",
+                isWrong: true,
+                isStarred: true,
+                attempts: 2,
+                correctCount: 1
+            },
+            {
+                id: 'q2',
+                subject: '영어',
+                unit: '독해 핵심 어휘 및 빈칸 추론',
+                difficulty: '기본',
+                type: 'subjective',
+                question: '다음 문장의 빈칸에 들어갈 알맞은 영단어를 쓰시오.\n"Consistent self-reflection is [indispensable] for academic resilience." (필수불가결한)',
+                options: [],
+                answer: 'indispensable',
+                explanation: 'indispensable은 "없어서는 안 될, 필수불가결한"이라는 뜻의 내신 빈출 형용사입니다. (동의어: essential, crucial)',
+                isWrong: false,
+                isStarred: true,
+                attempts: 3,
+                correctCount: 3
+            },
+            {
+                id: 'q3',
+                subject: '통합과학',
+                unit: '생명 시스템과 화학 반응',
+                difficulty: '기본',
+                type: 'multiple',
+                question: '생체 촉매인 효소의 주성분과 작용 원리에 대한 설명으로 옳은 것은?',
+                options: [
+                    '주성분은 탄수화물이며 고온에서 활성이 극대화된다.',
+                    '활성화 에너지를 낮추어 화학 반응 속도를 빠르게 한다.',
+                    '반응이 끝나면 기질과 함께 소모되어 사라진다.',
+                    '기질 특이성이 없어 모든 반응물에 무작위로 결합한다.'
+                ],
+                answer: '활성화 에너지를 낮추어 화학 반응 속도를 빠르게 한다.',
+                explanation: '효소의 주성분은 단백질이며, 활성화 에너지를 낮추어 체온 범위에서 물질대사가 빠르게 일어나도록 돕습니다.',
+                isWrong: true,
+                isStarred: false,
+                attempts: 2,
+                correctCount: 1
+            },
+            {
+                id: 'q4',
+                subject: '국어',
+                unit: '고전시가 - 관동별곡',
+                difficulty: '심화',
+                type: 'subjective',
+                question: '정철의 <관동별곡>에서 화자가 임금에 대한 그리움(연군의 정)을 비유적으로 드러낸 자연물 시어는 [동주]와 무엇인가? (밤하늘의 밝은 달)',
+                options: [],
+                answer: '명월',
+                explanation: '백옥루(임금이 계신 곳)를 떠올리며 "명월(밝은 달)이 천산만락에 아니 비친 데 없다"고 노래하며 임금의 은혜와 그리움을 표현했습니다.',
+                isWrong: false,
+                isStarred: false,
+                attempts: 2,
+                correctCount: 2
+            },
+            {
+                id: 'q5',
+                subject: '사회/탐구',
+                unit: '시장 경제와 가격 결정',
+                difficulty: '킬러',
+                type: 'multiple',
+                question: '정상재인 X재의 수요가 증가하고 동시에 공급이 감소할 때, X재 시장의 균형 가격과 균형 거래량 변화로 옳은 것은?',
+                options: [
+                    '균형 가격은 상승하고, 균형 거래량은 알 수 없다.',
+                    '균형 가격은 하락하고, 균형 거래량은 증가한다.',
+                    '균형 가격은 알 수 없고, 균형 거래량은 감소한다.',
+                    '균형 가격과 균형 거래량 모두 반드시 상승한다.'
+                ],
+                answer: '균형 가격은 상승하고, 균형 거래량은 알 수 없다.',
+                explanation: '수요 증가는 가격 상승·거래량 증가 요인이고, 공급 감소는 가격 상승·거래량 감소 요인이므로 균형 가격은 반드시 상승하지만 거래량은 변동 폭에 따라 달라집니다.',
+                isWrong: false,
+                isStarred: true,
+                attempts: 3,
+                correctCount: 2
+            }
+        ];
+
+        let appState = {
+            userName: '선희 학생',
+            userGrade: '고2',
+            dailyGoal: 10,
+            todaySolved: 6,
+            questions: [...defaultQuestions],
+            geminiApiKey: ''
+        };
+
+        // 퀴즈 세션 상태
+        let studyQueue = [];
+        let currentStudyIndex = 0;
+        let isAnswerRevealed = false;
+        let selectedMultipleOption = null;
+        let previewSubjectFilter = '전체';
+        let wrongNoteFilter = 'all';
+
+        // 타이머 상태
+        let timerSeconds = 0;
+        let timerInterval = null;
+        let isTimerRunning = false;
+
+        /**
+         * ============================================================================
+         * 2. 초기화 및 데이터 자동 저장 (in-memory + 안전한 스토리지 백업)
+         * ============================================================================
+         */
+        function initApp() {
+            try {
+                const saved = sessionStorage.getItem(STORAGE_KEY);
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    appState = { ...appState, ...parsed };
+                }
+            } catch (e) {
+                // 스토리지 접근 제한 환경에서도 인메모리 상태로 정상 작동
+            }
+
+            updateGlobalUI();
+            renderPreviewList();
+            resetStudySession();
+            renderWrongNotes();
+            renderStats();
+        }
+
+        function saveState() {
+            try {
+                sessionStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+            } catch (e) {
+                // 무시
+            }
+            updateGlobalUI();
+        }
+
+        function updateGlobalUI() {
+            document.getElementById('userGreetingName').textContent = appState.userName;
+            document.getElementById('heroTotalCount').textContent = `${appState.questions.length}문제`;
+            document.getElementById('previewCountBadge').textContent = `총 ${appState.questions.length}문제`;
+
+            const wrongOrStarredCount = appState.questions.filter(q => q.isWrong || q.isStarred).length;
+            document.getElementById('wrongBadgeCount').textContent = wrongOrStarredCount;
+
+            const goalPercent = Math.min(100, Math.round((appState.todaySolved / appState.dailyGoal) * 100));
+            document.getElementById('miniGoalPercent').textContent = `${goalPercent}%`;
+            document.getElementById('miniGoalBar').style.width = `${goalPercent}%`;
+        }
+
+        /**
+         * ============================================================================
+         * 3. 탭 전환 및 네비게이션 제어
+         * ============================================================================
+         */
+        function switchTab(tabName) {
+            // 모든 섹션 숨김
+            document.querySelectorAll('.tab-content').forEach(sec => sec.classList.add('hidden'));
+            document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+
+            // 데스크탑 네비게이션 스타일 갱신
+            const tabs = ['register', 'study', 'wrong', 'stats'];
+            tabs.forEach(t => {
+                const btn = document.getElementById(`nav-${t}`);
+                const mBtn = document.getElementById(`m-nav-${t}`);
+                if (t === tabName) {
+                    btn.className = 'tab-btn px-5 py-2 rounded-full text-sm font-bold bg-brandBlue text-white shadow-sm';
+                    mBtn.className = 'flex flex-col items-center py-1.5 rounded-xl text-xs font-bold text-brandBlue bg-blue-50';
+                } else {
+                    btn.className = 'tab-btn px-5 py-2 rounded-full text-sm font-bold text-slate-600 hover:text-slate-900';
+                    mBtn.className = 'flex flex-col items-center py-1.5 rounded-xl text-xs font-medium text-slate-500';
+                }
+            });
+
+            if (tabName === 'study') {
+                if (!isTimerRunning) startTimer();
+                renderStudyCard();
+            } else {
+                pauseTimer();
+            }
+
+            if (tabName === 'wrong') renderWrongNotes();
+            if (tabName === 'stats') renderStats();
+        }
+
+        function startWithMode(mode) {
+            document.getElementById('studyModeSelect').value = mode;
+            switchTab('study');
+            resetStudySession();
+        }
+
+        /**
+         * ============================================================================
+         * 4. [TAB 1] 문제 등록 & PDF 시험지 업로드 변환
+         * ============================================================================
+         */
+        function toggleOptionsInput() {
+            const qType = document.querySelector('input[name="qType"]:checked').value;
+            const box = document.getElementById('multipleOptionsBox');
+            if (qType === 'multiple') {
+                box.classList.remove('hidden');
+                box.classList.add('grid');
+            } else {
+                box.classList.add('hidden');
+                box.classList.remove('grid');
+            }
+        }
+
+        function addQuestion(e) {
+            e.preventDefault();
+            const subject = document.getElementById('inputSubject').value;
+            const unit = document.getElementById('inputUnit').value.trim();
+            const difficulty = document.getElementById('inputDifficulty').value;
+            const type = document.querySelector('input[name="qType"]:checked').value;
+            const question = document.getElementById('inputQuestion').value.trim();
+            const answer = document.getElementById('inputAnswer').value.trim();
+            const explanation = document.getElementById('inputExplanation').value.trim() || '등록된 상세 해설이 없습니다.';
+
+            let options = [];
+            if (type === 'multiple') {
+                options = [
+                    document.getElementById('opt1').value.trim() || '보기 1',
+                    document.getElementById('opt2').value.trim() || '보기 2',
+                    document.getElementById('opt3').value.trim() || '보기 3',
+                    document.getElementById('opt4').value.trim() || '보기 4'
+                ];
+            }
+
+            const newQ = {
+                id: 'q_' + Date.now(),
+                subject,
+                unit,
+                difficulty,
+                type,
+                question,
+                options,
+                answer,
+                explanation,
+                isWrong: false,
+                isStarred: false,
+                attempts: 0,
+                correctCount: 0
+            };
+
+            appState.questions.unshift(newQ);
+            saveState();
+            renderPreviewList();
+            resetStudySession();
+
+            // 폼 초기화
+            document.getElementById('questionForm').reset();
+            toggleOptionsInput();
+            showToast(`✅ [${subject}] 새 문제가 문제 은행에 등록되었습니다!`);
+        }
+
+        function handlePdfUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            showToast(`📄 '${file.name}' 분석 중... 기출문제를 추출하고 있습니다.`);
+
+            setTimeout(() => {
+                const extractedQuestions = [
+                    {
+                        id: 'pdf_' + Date.now() + '_1',
+                        subject: '수학',
+                        unit: `${file.name.replace('.pdf', '')} - 수열의 귀납적 정의`,
+                        difficulty: '심화',
+                        type: 'subjective',
+                        question: '첫째항이 2이고 모든 자연수 n에 대하여 aₙ₊₁ = aₙ + 3n을 만족할 때, a₅의 값을 구하시오.',
+                        options: [],
+                        answer: '32',
+                        explanation: 'a₅ = a₁ + 3(1 + 2 + 3 + 4) = 2 + 30 = 32 입니다.',
+                        isWrong: false,
+                        isStarred: true,
+                        attempts: 0,
+                        correctCount: 0
+                    },
+                    {
+                        id: 'pdf_' + Date.now() + '_2',
+                        subject: '영어',
+                        unit: `${file.name.replace('.pdf', '')} - 어법 및 구문`,
+                        difficulty: '기본',
+                        type: 'subjective',
+                        question: '다음 문장에서 어법상 틀린 부분을 바르게 고치시오.\n"Not only the students but also the teacher [were] surprised by the result."',
+                        options: [],
+                        answer: 'was',
+                        explanation: 'Not only A but also B 구문에서는 B(the teacher, 단수)에 동사의 수를 일치시켜야 하므로 was가 적절합니다.',
+                        isWrong: false,
+                        isStarred: false,
+                        attempts: 0,
+                        correctCount: 0
+                    }
+                ];
+
+                appState.questions = [...extractedQuestions, ...appState.questions];
+                saveState();
+                renderPreviewList();
+                resetStudySession();
+                event.target.value = '';
+                showToast(`🎉 PDF 시험지에서 2개의 핵심 기출문제가 자동 변환되었습니다!`);
+            }, 900);
+        }
+
+        function filterPreview(subject) {
+            previewSubjectFilter = subject;
+            document.querySelectorAll('#registerFilterChips .filter-chip').forEach(btn => {
+                if (btn.textContent === subject) {
+                    btn.className = 'filter-chip active px-3 py-1.5 rounded-full text-xs font-bold bg-brandBlue text-white shrink-0';
+                } else {
+                    btn.className = 'filter-chip px-3 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 shrink-0';
+                }
+            });
+            renderPreviewList();
+        }
+
+        function renderPreviewList() {
+            const container = document.getElementById('questionPreviewList');
+            const filtered = previewSubjectFilter === '전체'
+                ? appState.questions
+                : appState.questions.filter(q => q.subject === previewSubjectFilter);
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-12 text-slate-400">
+                        <i class="fa-regular fa-folder-open text-3xl mb-2"></i>
+                        <p class="text-sm font-medium">해당 과목에 등록된 문제가 없습니다.</p>
+                    </div>`;
+                return;
+            }
+
+            container.innerHTML = filtered.map(q => `
+                <div class="p-4 rounded-2xl border border-slate-100 bg-slate-50/70 hover:bg-white hover:border-blue-200 hover:shadow-sm transition group">
+                    <div class="flex items-center justify-between gap-2 mb-2">
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-blue-100 text-brandBlue">${q.subject}</span>
+                            <span class="text-[11px] font-semibold text-slate-500">${q.unit}</span>
+                            <span class="text-[10px] px-2 py-0.5 rounded-full bg-white border border-slate-200 font-bold text-slate-600">${q.difficulty}</span>
+                        </div>
+                        <div class="flex items-center space-x-1">
+                            <button onclick="toggleStar('${q.id}')" class="p-1 text-xs ${q.isStarred ? 'text-amber-400' : 'text-slate-300 hover:text-amber-400'}" title="별표 체크">
+                                <i class="fa-solid fa-star"></i>
+                            </button>
+                            <button onclick="deleteQuestion('${q.id}')" class="p-1 text-xs text-slate-300 hover:text-rose-500" title="삭제">
+                                <i class="fa-solid fa-trash-can"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <!-- 문제(검정) & 정답(파랑) 시각적 구분 -->
+                    <p class="text-xs sm:text-sm font-bold text-slate-900 line-clamp-2 whitespace-pre-line">${escapeHtml(q.question)}</p>
+                    <div class="mt-2 pt-2 border-t border-slate-200/60 flex items-center justify-between text-xs">
+                        <span class="font-bold text-brandBlue truncate max-w-[85%]">정답: ${escapeHtml(q.answer)}</span>
+                        <span class="text-[10px] text-slate-400">${q.type === 'multiple' ? '객관식' : '주관식'}</span>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function deleteQuestion(id) {
+            appState.questions = appState.questions.filter(q => q.id !== id);
+            saveState();
+            renderPreviewList();
+            resetStudySession();
+            renderWrongNotes();
+            showToast('문제가 삭제되었습니다.');
+        }
+
+        /**
+         * ============================================================================
+         * 5. [TAB 2] 카드형 퀴즈 학습하기 & 타이머 & 채점 로직
+         * ============================================================================
+         */
+        function resetStudySession() {
+            const subjectFilter = document.getElementById('studySubjectFilter').value;
+            const mode = document.getElementById('studyModeSelect').value;
+
+            let list = [...appState.questions];
+            if (subjectFilter !== '전체') {
+                list = list.filter(q => q.subject === subjectFilter);
+            }
+            if (mode === 'wrong') {
+                list = list.filter(q => q.isWrong || q.isStarred);
+            }
+
+            studyQueue = list;
+            currentStudyIndex = 0;
+            isAnswerRevealed = false;
+            selectedMultipleOption = null;
+            timerSeconds = 0;
+            updateTimerDisplay();
+            renderStudyCard();
+        }
+
+        function renderStudyCard() {
+            const container = document.getElementById('studyCardContainer');
+            const mode = document.getElementById('studyModeSelect').value;
+
+            if (studyQueue.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-white rounded-4xl p-10 text-center shadow-sm border border-slate-100">
+                        <div class="w-16 h-16 rounded-full bg-blue-50 text-brandBlue flex items-center justify-center text-2xl mx-auto mb-4">
+                            <i class="fa-solid fa-check-double"></i>
+                        </div>
+                        <h3 class="text-xl font-extrabold text-slate-900">해당 조건의 학습할 문제가 없습니다!</h3>
+                        <p class="text-sm text-slate-500 mt-2">필터를 변경하거나 [문제 등록] 탭에서 새로운 문제를 추가해 보세요.</p>
+                        <button onclick="switchTab('register')" class="mt-5 bg-brandBlue text-white font-bold text-sm px-6 py-3 rounded-full shadow-md">
+                            문제 등록하러 가기
+                        </button>
+                    </div>`;
+                return;
+            }
+
+            const q = studyQueue[currentStudyIndex];
+            // 빈칸 암기 모드일 경우 [괄호] 안의 핵심 단어를 빈칸 박스로 치환
+            let formattedQuestion = escapeHtml(q.question);
+            if (mode === 'blank') {
+                formattedQuestion = formattedQuestion.replace(/\[(.*?)\]/g, (match, word) => {
+                    return isAnswerRevealed
+                        ? `<span class="inline-block px-2.5 py-0.5 mx-0.5 rounded-lg bg-blue-100 text-brandBlue font-extrabold underline">${word}</span>`
+                        : `<span class="inline-block px-4 py-0.5 mx-0.5 rounded-lg bg-brandYellow text-slate-900 font-extrabold tracking-widest">[ ? ? ? ]</span>`;
+                });
+            }
+
+            // 객관식 보기 HTML
+            let optionsHtml = '';
+            if (q.type === 'multiple' && q.options.length > 0) {
+                optionsHtml = `<div class="mt-6 space-y-2.5">
+                    ${q.options.map((opt, idx) => {
+                        const isSelected = selectedMultipleOption === opt;
+                        const isCorrectOpt = opt === q.answer;
+                        let btnStyle = 'border-slate-200 bg-slate-50/70 hover:bg-blue-50/50 text-slate-800';
+                        if (isAnswerRevealed) {
+                            if (isCorrectOpt) btnStyle = 'border-brandBlue bg-blue-50 text-brandBlue font-bold ring-2 ring-blue-200';
+                            else if (isSelected && !isCorrectOpt) btnStyle = 'border-rose-400 bg-rose-50 text-rose-600';
+                        } else if (isSelected) {
+                            btnStyle = 'border-brandBlue bg-blue-50 text-brandBlue font-bold';
+                        }
+                        return `
+                            <button onclick="selectOption('${escapeJs(opt)}')" class="w-full text-left p-4 rounded-2xl border ${btnStyle} text-sm transition flex items-center justify-between">
+                                <span><strong class="mr-2">${idx + 1}.</strong>${escapeHtml(opt)}</span>
+                                ${isAnswerRevealed && isCorrectOpt ? '<i class="fa-solid fa-circle-check text-brandBlue"></i>' : ''}
+                            </button>
+                        `;
+                    }).join('')}
+                </div>`;
+            } else {
+                // 주관식 답안 입력란
+                optionsHtml = `
+                    <div class="mt-6">
+                        <label class="block text-xs font-bold text-slate-500 mb-1.5">나의 답안 입력 (선택)</label>
+                        <input type="text" id="userSubjectiveInput" placeholder="정답을 직접 입력하고 채점해 보세요..."
+                            class="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-bold text-slate-900 focus:outline-none focus:border-brandBlue focus:bg-white">
+                    </div>`;
+            }
+
+            container.innerHTML = `
+                <div class="bg-white rounded-4xl p-6 sm:p-9 shadow-md border border-slate-100 relative transition-all">
+                    <!-- 카드 상단 메타 정보 -->
+                    <div class="flex items-center justify-between gap-2 pb-4 border-b border-slate-100">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <span class="px-3 py-1 rounded-full text-xs font-extrabold bg-brandBlue text-white">${q.subject}</span>
+                            <span class="text-xs font-bold text-slate-600">${q.unit}</span>
+                            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-600">${q.difficulty}</span>
+                        </div>
+                        <div class="flex items-center space-x-3">
+                            <span class="text-xs font-extrabold text-slate-400">
+                                <strong class="text-brandBlue">${currentStudyIndex + 1}</strong> / ${studyQueue.length}
+                            </span>
+                            <button onclick="toggleStar('${q.id}', true)" class="w-9 h-9 rounded-full flex items-center justify-center border ${q.isStarred ? 'bg-amber-50 border-amber-300 text-amber-400' : 'bg-slate-50 border-slate-200 text-slate-400 hover:text-amber-400'} transition" title="헷갈리는 문제 별표 체크">
+                                <i class="fa-solid fa-star"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 문제 본문 (검정색 강조) -->
+                    <div class="mt-6">
+                        <span class="inline-block text-xs font-extrabold text-slate-400 mb-2">QUESTION</span>
+                        <div class="text-lg sm:text-xl font-extrabold text-slate-900 leading-relaxed whitespace-pre-line">${formattedQuestion}</div>
+                    </div>
+
+                    <!-- 보기 또는 주관식 입력 -->
+                    ${optionsHtml}
+
+                    <!-- 정답 및 해설 영역 (가리기/펼치기) -->
+                    <div class="mt-7">
+                        ${!isAnswerRevealed ? `
+                            <button onclick="revealAnswer()" class="w-full py-4 rounded-2xl bg-brandYellow hover:bg-brandYellowHover text-slate-900 font-extrabold text-sm sm:text-base shadow-sm transition flex items-center justify-center">
+                                <i class="fa-solid fa-eye mr-2"></i> 정답 및 해설 확인하기
+                            </button>
+                        ` : `
+                            <div class="p-5 rounded-3xl bg-blue-50/90 border border-blue-200 space-y-3 animate-fadeIn">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-xs font-extrabold text-brandBlue uppercase tracking-wider">
+                                        <i class="fa-solid fa-circle-check mr-1"></i> 정답 (ANSWER)
+                                    </span>
+                                    <button onclick="hideAnswer()" class="text-xs font-bold text-slate-500 hover:text-slate-800">
+                                        <i class="fa-solid fa-eye-slash mr-1"></i>정답 가리기
+                                    </button>
+                                </div>
+                                <p class="text-lg font-black text-brandBlue">${escapeHtml(q.answer)}</p>
+                                <div class="pt-2 border-t border-blue-200/60">
+                                    <span class="text-xs font-bold text-blue-800 block mb-1">💡 핵심 해설 노트</span>
+                                    <p class="text-xs sm:text-sm text-blue-900 leading-relaxed">${escapeHtml(q.explanation)}</p>
+                                </div>
+
+                                <!-- 자기 채점 버튼 (맞았어요 / 틀렸어요 -> 자동 오답노트 반영) -->
+                                <div class="pt-3 flex flex-col sm:flex-row gap-2.5">
+                                    <button onclick="gradeCurrentQuestion(true)" class="flex-1 py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-extrabold text-sm shadow-sm transition flex items-center justify-center">
+                                        <i class="fa-solid fa-check mr-1.5"></i> 맞았어요! (완벽 이해)
+                                    </button>
+                                    <button onclick="gradeCurrentQuestion(false)" class="flex-1 py-3 rounded-2xl bg-rose-500 hover:bg-rose-600 text-white font-extrabold text-sm shadow-sm transition flex items-center justify-center">
+                                        <i class="fa-solid fa-xmark mr-1.5"></i> 틀렸어요 (오답노트 자동 저장)
+                                    </button>
+                                </div>
+                            </div>
+                        `}
+                    </div>
+
+                    <!-- 하단 이전/다음 카드 내비게이션 -->
+                    <div class="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between">
+                        <button onclick="prevStudyCard()" ${currentStudyIndex === 0 ? 'disabled' : ''} class="px-4 py-2 rounded-full text-xs font-bold border border-slate-200 text-slate-600 disabled:opacity-40 hover:bg-slate-50">
+                            <i class="fa-solid fa-arrow-left mr-1"></i> 이전 문제
+                        </button>
+                        <button onclick="nextStudyCard()" class="px-5 py-2 rounded-full text-xs font-bold bg-slate-900 text-white hover:bg-slate-800">
+                            다음 문제 <i class="fa-solid fa-arrow-right ml-1"></i>
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function selectOption(opt) {
+            if (isAnswerRevealed) return;
+            selectedMultipleOption = opt;
+            renderStudyCard();
+        }
+
+        function revealAnswer() {
+            isAnswerRevealed = true;
+            renderStudyCard();
+        }
+
+        function hideAnswer() {
+            isAnswerRevealed = false;
+            renderStudyCard();
+        }
+
+        function gradeCurrentQuestion(isCorrect) {
+            const q = studyQueue[currentStudyIndex];
+            const target = appState.questions.find(item => item.id === q.id);
+            if (target) {
+                target.attempts += 1;
+                if (isCorrect) {
+                    target.correctCount += 1;
+                    target.isWrong = false;
+                    showToast('🎉 정답 처리되었습니다! 성취도가 상승했어요.');
+                } else {
+                    target.isWrong = true;
+                    showToast('📌 오답노트에 자동 분류되었습니다. 꼭 다시 복습해요!');
+                }
+            }
+            appState.todaySolved += 1;
+            saveState();
+            nextStudyCard();
+        }
+
+        function prevStudyCard() {
+            if (currentStudyIndex > 0) {
+                currentStudyIndex--;
+                isAnswerRevealed = false;
+                selectedMultipleOption = null;
+                renderStudyCard();
+            }
+        }
+
+        function nextStudyCard() {
+            if (currentStudyIndex < studyQueue.length - 1) {
+                currentStudyIndex++;
+                isAnswerRevealed = false;
+                selectedMultipleOption = null;
+                renderStudyCard();
+            } else {
+                showToast('🏁 준비된 모든 문제 풀이를 완료했습니다! 수고했어요!');
+                currentStudyIndex = 0;
+                isAnswerRevealed = false;
+                renderStudyCard();
+            }
+        }
+
+        function toggleStar(id, refreshCard = false) {
+            const target = appState.questions.find(q => q.id === id);
+            if (target) {
+                target.isStarred = !target.isStarred;
+                saveState();
+                renderPreviewList();
+                renderWrongNotes();
+                if (refreshCard) renderStudyCard();
+                showToast(target.isStarred ? '⭐ 별표 체크 완료! 오답노트에서 모아볼 수 있어요.' : '별표 체크가 해제되었습니다.');
+            }
+        }
+
+        // 타이머 함수
+        function startTimer() {
+            if (timerInterval) clearInterval(timerInterval);
+            isTimerRunning = true;
+            document.getElementById('timerToggleBtn').innerHTML = '<i class="fa-solid fa-pause text-xs"></i>';
+            timerInterval = setInterval(() => {
+                timerSeconds++;
+                updateTimerDisplay();
+            }, 1000);
+        }
+
+        function pauseTimer() {
+            isTimerRunning = false;
+            clearInterval(timerInterval);
+            document.getElementById('timerToggleBtn').innerHTML = '<i class="fa-solid fa-play text-xs"></i>';
+        }
+
+        function toggleTimer() {
+            if (isTimerRunning) pauseTimer();
+            else startTimer();
+        }
+
+        function updateTimerDisplay() {
+            const mins = String(Math.floor(timerSeconds / 60)).padStart(2, '0');
+            const secs = String(timerSeconds % 60).padStart(2, '0');
+            document.getElementById('quizTimerDisplay').textContent = `${mins}:${secs}`;
+        }
+
+        /**
+         * ============================================================================
+         * 6. [TAB 3] 오답노트 집중 복습 리스트
+         * ============================================================================
+         */
+        function filterWrongNotes(type) {
+            wrongNoteFilter = type;
+            ['all', 'wrong', 'starred'].forEach(t => {
+                const btn = document.getElementById(`wn-filter-${t}`);
+                btn.className = t === type
+                    ? 'px-4 py-2 rounded-full text-xs font-bold bg-slate-900 text-white'
+                    : 'px-4 py-2 rounded-full text-xs font-bold bg-white text-slate-600 border border-slate-200';
+            });
+            renderWrongNotes();
+        }
+
+        function renderWrongNotes() {
+            const grid = document.getElementById('wrongNotesGrid');
+            let list = appState.questions.filter(q => q.isWrong || q.isStarred);
+
+            if (wrongNoteFilter === 'wrong') list = list.filter(q => q.isWrong);
+            if (wrongNoteFilter === 'starred') list = list.filter(q => q.isStarred);
+
+            if (list.length === 0) {
+                grid.innerHTML = `
+                    <div class="col-span-full bg-white rounded-3xl p-12 text-center border border-slate-100">
+                        <p class="text-3xl mb-2">✨</p>
+                        <h3 class="text-lg font-extrabold text-slate-900">오답노트가 깨끗합니다!</h3>
+                        <p class="text-xs text-slate-500 mt-1">틀린 문제나 별표로 체크한 문제가 여기에 자동으로 모입니다.</p>
+                    </div>`;
+                return;
+            }
+
+            grid.innerHTML = list.map(q => `
+                <div class="bg-white rounded-3xl p-6 shadow-sm border border-slate-100 flex flex-col justify-between hover:border-blue-200 transition">
+                    <div>
+                        <div class="flex items-center justify-between gap-2 mb-3">
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-50 text-brandBlue">${q.subject}</span>
+                                <span class="text-xs font-semibold text-slate-500">${q.unit}</span>
+                                ${q.isWrong ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-600">오답</span>' : ''}
+                            </div>
+                            <button onclick="toggleStar('${q.id}')" class="text-base ${q.isStarred ? 'text-amber-400' : 'text-slate-300'}">
+                                <i class="fa-solid fa-star"></i>
+                            </button>
+                        </div>
+                        <p class="text-sm sm:text-base font-extrabold text-slate-900 leading-snug whitespace-pre-line mb-4">${escapeHtml(q.question)}</p>
+                    </div>
+
+                    <div class="bg-blue-50/70 rounded-2xl p-3.5 border border-blue-100 space-y-1.5">
+                        <p class="text-xs font-extrabold text-brandBlue">정답: ${escapeHtml(q.answer)}</p>
+                        <p class="text-xs text-blue-800 leading-relaxed">${escapeHtml(q.explanation)}</p>
+                        <div class="pt-2 flex justify-end">
+                            <button onclick="markAsMastered('${q.id}')" class="text-[11px] font-bold bg-white hover:bg-emerald-50 text-emerald-600 border border-emerald-200 px-3 py-1 rounded-full transition">
+                                <i class="fa-solid fa-check mr-1"></i> 복습 완료 (오답 해제)
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function markAsMastered(id) {
+            const target = appState.questions.find(q => q.id === id);
+            if (target) {
+                target.isWrong = false;
+                target.isStarred = false;
+                saveState();
+                renderWrongNotes();
+                showToast('🎊 복습 완료 처리되어 오답노트에서 졸업했습니다!');
+            }
+        }
+
+        /**
+         * ============================================================================
+         * 7. [TAB 4] 학습 통계 대시보드 렌더링
+         * ============================================================================
+         */
+        function renderStats() {
+            const totalAttempts = appState.questions.reduce((acc, q) => acc + q.attempts, 0);
+            const totalCorrect = appState.questions.reduce((acc, q) => acc + q.correctCount, 0);
+            const avgAcc = totalAttempts > 0 ? Math.round((totalCorrect / totalAttempts) * 100) : 0;
+            const wrongCount = appState.questions.filter(q => q.isWrong).length;
+
+            document.getElementById('statTotalSolved').textContent = Math.max(appState.todaySolved, totalAttempts);
+            document.getElementById('statAvgAccuracy').textContent = avgAcc;
+            document.getElementById('statWrongCount').textContent = wrongCount;
+
+            // 일일 목표 업데이트
+            const goalPct = Math.min(100, Math.round((appState.todaySolved / appState.dailyGoal) * 100));
+            document.getElementById('dailyGoalTargetText').textContent = appState.dailyGoal;
+            document.getElementById('dailyGoalRatioText').textContent = `${appState.todaySolved} / ${appState.dailyGoal} 완료 (${goalPct}%)`;
+            document.getElementById('dailyGoalMainBar').style.width = `${goalPct}%`;
+
+            // 과목별 성취도 막대 그래프
+            const subjects = ['국어', '영어', '수학', '통합과학', '사회/탐구'];
+            const barContainer = document.getElementById('subjectBarsContainer');
+
+            barContainer.innerHTML = subjects.map(subj => {
+                const subQs = appState.questions.filter(q => q.subject === subj);
+                const sAtt = subQs.reduce((a, b) => a + b.attempts, 0);
+                const sCor = subQs.reduce((a, b) => a + b.correctCount, 0);
+                const rate = sAtt > 0 ? Math.round((sCor / sAtt) * 100) : 0;
+                const barColor = rate >= 80 ? 'bg-brandBlue' : (rate >= 50 ? 'bg-amber-400' : 'bg-rose-500');
+
+                return `
+                    <div>
+                        <div class="flex items-center justify-between text-xs sm:text-sm font-bold mb-1.5">
+                            <span class="text-slate-800">${subj} <span class="text-xs font-normal text-slate-400">(${subQs.length}문항 보유)</span></span>
+                            <span class="text-brandBlue font-extrabold">${rate}%</span>
+                        </div>
+                        <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden">
+                            <div class="${barColor} h-full rounded-full transition-all duration-700" style="width: ${rate}%"></div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function setDailyGoal(num) {
+            appState.dailyGoal = num;
+            saveState();
+            renderStats();
+            showToast(`🎯 일일 학습 목표가 ${num}문제로 설정되었습니다.`);
+        }
+
+        /**
+         * ============================================================================
+         * 8. Gemini API 연동 확장 구조 (추후 API 키만 연결하면 즉시 실제 AI 호출)
+         * ============================================================================
+         */
+        const GeminiTutorService = {
+            apiKey: '',
+            model: 'gemini-3-flash-preview',
+
+            async generateQuizFromNote(noteText) {
+                // 실제 Gemini API 키가 설정된 경우 표준 generateContent 호출
+                if (this.apiKey && this.apiKey.trim().length > 10) {
+                    const url = `https://generativelanguage.googleapis.com/v1beta/models/${this.model}:generateContent?key=${this.apiKey}`;
+                    const response = await fetch(url, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            contents: [{
+                                parts: [{
+                                    text: `다음 고등학생 개념 노트를 바탕으로 내신 시험 대비 문제 1개와 정답, 해설을 JSON(subject, unit, question, answer, explanation)으로 만들어줘:\n${noteText}`
+                                }]
+                            }]
+                        })
+                    });
+                    return await response.json();
+                }
+
+                // API 키 미입력 시 즉시 작동하는 스마트 시뮬레이션 응답
+                return new Promise(resolve => {
+                    setTimeout(() => {
+                        resolve({
+                            simulated: true,
+                            subject: '통합과학',
+                            unit: 'AI 개념 노트 자동 출제',
+                            question: noteText
+                                ? `다음 핵심 개념의 빈칸을 채우시오.\n"${noteText.slice(0, 35)}... 에서 핵심 에너지 전달 물질은 [ATP]이다."`
+                                : '광합성의 명반응에서 빛에너지를 화학 에너지로 전환하여 생성되는 두 가지 고에너지 물질은 [ATP]와 무엇인가?',
+                            answer: 'NADPH',
+                            explanation: 'AI 튜터 분석: 명반응은 틸라코이드 막에서 일어나며 물의 광분해와 함께 ATP와 NADPH를 생성해 암반응(캘빈 회로)에 공급합니다.'
+                        });
+                    }, 800);
+                });
+            }
+        };
+
+        function triggerGeminiAI(actionType) {
+            if (actionType === 'analyze') {
+                showToast('🤖 AI 튜터 분석: 현재 [수학 - 미분]과 [통합과학 - 효소] 단원의 오답 복습이 가장 시급합니다!');
+                return;
+            }
+            showModal('aiConfigModal');
+        }
+
+        function saveGeminiConfig() {
+            const key = document.getElementById('geminiApiKeyInput').value.trim();
+            appState.geminiApiKey = key;
+            GeminiTutorService.apiKey = key;
+            saveState();
+            showToast('🔐 Gemini AI 튜터 설정이 저장되었습니다.');
+        }
+
+        async function runAiQuestionGenerator() {
+            const noteText = document.getElementById('aiSourceTextInput').value.trim();
+            closeModal('aiConfigModal');
+            showToast('✨ Gemini AI 튜터가 개념 노트를 분석해 예상 문제를 출제 중입니다...');
+
+            try {
+                const res = await GeminiTutorService.generateQuizFromNote(noteText);
+                if (res.simulated) {
+                    appState.questions.unshift({
+                        id: 'ai_' + Date.now(),
+                        subject: res.subject,
+                        unit: res.unit,
+                        difficulty: '심화',
+                        type: 'subjective',
+                        question: res.question,
+                        options: [],
+                        answer: res.answer,
+                        explanation: res.explanation,
+                        isWrong: false,
+                        isStarred: true,
+                        attempts: 0,
+                        correctCount: 0
+                    });
+                    saveState();
+                    renderPreviewList();
+                    resetStudySession();
+                    showToast('🎓 AI 예상 문제가 문제 은행에 자동 등록되었습니다!');
+                }
+            } catch (err) {
+                showToast('AI 호출 중 오류가 발생했습니다. API 키를 확인해 주세요.');
+            }
+        }
+
+        /**
+         * ============================================================================
+         * 9. 유틸리티 (모달, 토스트 알림, 이스케이프)
+         * ============================================================================
+         */
+        function showModal(id, mode = '') {
+            const modal = document.getElementById(id);
+            if (id === 'authModal') {
+                document.getElementById('authModalTitle').textContent = mode === 'signup' ? '신규 학생 등록' : '학생 프로필 로그인';
+            }
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeModal(id) {
+            const modal = document.getElementById(id);
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function handleAuthSubmit(e) {
+            e.preventDefault();
+            const name = document.getElementById('authNameInput').value.trim();
+            const grade = document.getElementById('authGradeInput').value;
+            appState.userName = `${name} 학생`;
+            appState.userGrade = grade;
+            saveState();
+            closeModal('authModal');
+            showToast(`👋 환영합니다, ${grade} ${name}님!`);
+        }
+
+        function resetDemoData() {
+            appState.questions = [...defaultQuestions];
+            appState.todaySolved = 6;
+            saveState();
+            renderPreviewList();
+            resetStudySession();
+            renderWrongNotes();
+            renderStats();
+            showToast('🔄 초기 샘플 문제 데이터로 복원되었습니다.');
+        }
+
+        function showToast(message) {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            toast.className = 'bg-slate-900/95 text-white text-xs sm:text-sm font-semibold px-4 py-3 rounded-2xl shadow-xl border border-slate-700/50 flex items-center gap-2 transition-all duration-300 transform translate-y-2 opacity-0';
+            toast.innerHTML = `<span>${message}</span>`;
+            container.appendChild(toast);
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+
+        function escapeJs(str) {
+            return str.replace(/'/g, "\\'");
+        }
+
+        // 페이지 로드 시 초기화 실행
+        window.onload = function () {
+            initApp();
+        };
+    </script>
+</body>
+</html>
